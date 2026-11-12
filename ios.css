@@ -123,3 +123,10 @@ dialog a { color: var(--accent); }
 .update-row[data-state="busy"] .ic { animation: update-spin 1s linear infinite; }
 @keyframes update-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .update-row[data-state="busy"] .ic { animation: none; } }
+
+/* ---------- Electron en macOS ----------
+   El contenedor (<meta name="app-titlebar" content="overlay">) deja la ventana sin barra de título: el semáforo
+   se dibuja sobre esta barra, que reserva su hueco y sirve para arrastrar la ventana. El preload marca
+   <html class="electron-mac"> solo ahí; en Safari/PWA instalada no pasa nada. */
+html.electron-mac .bar-row { padding-left: 88px; -webkit-app-region: drag; }
+html.electron-mac .bar-row :is(button, a, input, select, label, summary) { -webkit-app-region: no-drag; }
