@@ -130,3 +130,149 @@ dialog a { color: var(--accent); }
    <html class="electron-mac"> solo ahí; en Safari/PWA instalada no pasa nada. */
 html.electron-mac .bar-row { padding-left: 88px; -webkit-app-region: drag; }
 html.electron-mac .bar-row :is(button, a, input, select, label, summary) { -webkit-app-region: no-drag; }
+
+/* ---------- Cola de archivos ----------
+   Pantalla ancha: columna fija a la izquierda, bajo la barra superior (que sigue a todo el ancho); aparece cuando hay
+   archivos y no se oculta. Teléfono: mini barra inferior con una insignia por archivo (.dock) y, desde ella, una hoja
+   que sube desde abajo con la lista completa (.side). */
+:root { --side-w: 0px; --dock: 0px; --ok: #16a34a; --foot: calc(44px + env(safe-area-inset-bottom, 0px) + var(--dock)); }
+.foot { z-index: 14; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px + var(--dock)); }
+
+.side { display: none; flex-direction: column; background: color-mix(in srgb, var(--card) 94%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+.scrim { display: none; }
+.dock { display: none; }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (min-width: 760px) {
+  /* Dos tarjetas bajo la barra: la lista a la izquierda y el visor a la derecha; el pie, pequeño, bajo la lista */
+  html.has-items { --side-w: 324px; }
+  .app { inset: 0 0 0 var(--side-w); }
+  html.has-items .side {
+    display: flex; position: fixed; z-index: 12; width: 300px;
+    top: calc(var(--bar-h) + 12px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: max(12px, env(safe-area-inset-left));
+    background: var(--bar-tint); border-radius: 22px; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: hidden;
+  }
+  html.has-items :is(#output, #preview, .center) {
+    inset: calc(var(--bar-h) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px) 0;
+    width: auto; height: auto; border-radius: 22px; background: var(--fill);
+  }
+  html.has-items #output { padding: 24px 24px; }
+  html.has-items #preview { padding-top: 24px; padding-bottom: 24px; }
+  html.has-items .bar-fade { display: none; }
+  #sideClose { display: none; }
+
+  .foot {
+    left: max(12px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); width: 300px; max-width: none;
+    padding: 0 10px; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .about summary { height: 28px; container-type: inline-size; }
+  /* El texto descriptivo solo se muestra si cabe en la línea */
+  @container (max-width: 340px) { .ver-desc { display: none; } }
+  .ver { font-size: 13px; }
+  .ver-desc { font-size: 12px; }
+  .about-body { left: 0; }
+}
+
+@media (max-width: 759px) {
+  html.has-items { --dock: 58px; }
+  .dock {
+    position: fixed; z-index: 13; left: 0; right: 0; bottom: 0; align-items: center; gap: 8px;
+    padding: 9px max(10px, env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    border-top: .5px solid var(--line);
+  }
+  html.has-items .dock { display: flex; }
+  html.has-items.side-open .side {
+    display: flex; position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; max-height: 84dvh;
+    border-radius: 22px 22px 0 0; border-top: .5px solid var(--line); box-shadow: 0 -12px 40px rgb(0 0 0 / .25);
+    padding-bottom: env(safe-area-inset-bottom, 0px); animation: sheet-in .22s ease-out;
+  }
+  html.has-items.side-open .scrim { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(15, 23, 42, .4); }
+  .side-foot { padding-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .side { animation: none !important; } }
+
+/* Pie dentro de la barra de archivos: botón pequeño con solo la versión, a la derecha del título; abre su ventana flotante (créditos y actualización) */
+.side-ver { flex: none; }
+.side .foot { position: static; z-index: auto; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.side .about { position: static; }   /* la ventana se ancla a la barra, no al botón */
+.side .about summary { container-type: normal; display: inline-flex; height: 30px; padding: 0 12px; border-radius: 99px; background: var(--fill-2); }
+.side .ver { font-size: 12px; font-weight: 600; color: var(--muted); }
+.side .ver-name, .side .ver-desc { display: none; }
+.side .about-body { left: 8px; right: 8px; width: auto; max-height: 70dvh; overflow-y: auto; z-index: 30; margin: 0; }
+@media (min-width: 760px) { .side .about-body { top: 56px; bottom: auto; } }
+@media (max-width: 759px) { .side .about-body { bottom: 100%; top: auto; margin-bottom: 8px; } }
+.side-head { flex: none; display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 8px 12px 4px 16px; }
+.side-title { flex: 1; min-width: 0; line-height: 1.2; }
+.side-title b, .side-title small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-title b { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.side-title small { margin-top: 1px; font-size: 13px; color: var(--muted); }
+.side-title small:empty { display: none; }
+
+.queue { flex: 1; min-height: 0; margin: 0; padding: 4px 8px; list-style: none; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.q-item { position: relative; display: flex; align-items: center; margin-bottom: 2px; border-radius: 12px; }
+.q-item.current { background: var(--accent-tint); }
+@media (hover: hover) {
+  .q-item:hover { background: var(--fill); }
+  .q-item.current:hover { background: var(--accent-tint); }
+}
+.q-main {
+  flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 4px 8px 10px;
+  background: none; border: 0; border-radius: 12px; font: inherit; color: inherit; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.q-ico { flex: none; width: 22px; height: 22px; color: var(--muted); }
+.q-ico svg { display: none; width: 22px; height: 22px; }
+.q-item[data-status="queued"] .i-queued, .q-item[data-status="converting"] .i-converting,
+.q-item[data-status="done"] .i-done, .q-item[data-status="error"] .i-error { display: block; }
+.q-item[data-status="converting"] .q-ico { color: var(--accent); }
+.q-item[data-status="converting"] .i-converting { animation: update-spin 1s linear infinite; }
+.q-item[data-status="done"] .q-ico { color: var(--ok); }
+.q-item[data-status="error"] .q-ico, .q-item[data-status="error"] .q-meta { color: var(--danger); }
+.q-txt { min-width: 0; }
+.q-name, .q-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-name { font-size: 14px; font-weight: 600; }
+.q-meta { margin-top: 1px; font-size: 12px; color: var(--muted); }
+.q-act {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; touch-action: manipulation;
+}
+.q-act svg { width: 18px; height: 18px; }
+.q-act:disabled { opacity: .3; cursor: default; }
+.q-act:last-of-type { margin-right: 2px; }
+@media (pointer: coarse) { .q-act { width: 40px; height: 40px; } }
+@media (hover: hover) { .q-act:hover:not(:disabled) { background: var(--fill-2); color: var(--ink); } }
+.q-bar { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px; display: none; border-radius: 2px; overflow: hidden; background: var(--fill-2); }
+.q-item[data-status="converting"] .q-bar { display: block; }
+.q-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s ease; }
+.q-bar.indeterminate i { width: 35%; transition: none; animation: bar-slide 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .q-item[data-status="converting"] .i-converting, .q-bar.indeterminate i, .chip[data-status="converting"] .dot { animation: none; }
+  .q-bar.indeterminate i { width: 100%; opacity: .5; }
+}
+
+.side-foot { flex: none; display: flex; gap: 8px; padding: 10px 12px 12px; border-top: .5px solid var(--line); }
+.side-foot .btn { padding: 0 14px; }
+.side-foot .btn:first-child { flex: 1; }
+
+/* Mini barra del teléfono: botón de la lista (con el número de archivos) e insignias para alternar entre archivos */
+.dock-more { position: relative; }
+.badge {
+  position: absolute; top: -3px; right: -3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; line-height: 17px; text-align: center;
+}
+.chips { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.chip {
+  flex: none; max-width: 180px; height: var(--btn); display: flex; align-items: center; gap: 8px; padding: 0 14px 0 10px;
+  border: 0; border-radius: 99px; background: var(--fill-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; scroll-snap-align: center; touch-action: manipulation;
+}
+.chip.current { background: var(--accent-tint); color: var(--accent); }
+.c-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { flex: none; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; color: #fff; font-size: 10px; line-height: 1; }
+.chip[data-status="queued"] .dot { border: 2px solid var(--muted); }
+.chip[data-status="converting"] .dot { border: 2px solid var(--fill-3); border-top-color: var(--accent); animation: update-spin .9s linear infinite; }
+.chip[data-status="done"] .dot { background: var(--ok); }
+.chip[data-status="done"] .dot::before { content: "\2713"; }
+.chip[data-status="error"] .dot { background: var(--danger); }
+.chip[data-status="error"] .dot::before { content: "!"; font-weight: 800; }

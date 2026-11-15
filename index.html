@@ -646,17 +646,17 @@
         <div>
             <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg>
             <div class="dz-title">
-                <span class="only-mouse">Arrastra tu archivo aquí</span>
-                <span class="only-touch">Toca para elegir un archivo</span>
+                <span class="only-mouse">Arrastra tus archivos aquí</span>
+                <span class="only-touch">Toca para elegir archivos</span>
             </div>
             <div class="dz-sub">
-                <span class="only-mouse">o haz clic para seleccionarlo</span>
-                <span class="only-touch">o elige uno desde tus archivos</span>
+                <span class="only-mouse">o haz clic para seleccionarlos (puedes elegir varios)</span>
+                <span class="only-touch">o elígelos desde tus archivos (puedes elegir varios)</span>
             </div>
             <div class="dz-sub">PDF, Word (.docx), HTML, TXT / MD e imágenes PNG, JPG o WEBP (con OCR)</div>
         </div>
     </label>
-    <input type="file" id="fileInput" hidden accept=".pdf,.docx,.txt,.html,.htm,.rtf,.md,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+    <input type="file" id="fileInput" hidden multiple accept=".pdf,.docx,.txt,.html,.htm,.rtf,.md,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
 
     <!-- Conversión en curso -->
     <div class="center busy" role="status" aria-live="polite">
@@ -672,7 +672,7 @@
         <div>
             <b>No se pudo convertir el archivo</b>
             <small id="errorText"></small>
-            <button class="btn solid" id="errorOpen" type="button">Elegir otro archivo</button>
+            <button class="btn solid" id="errorOpen" type="button">Agregar otros archivos</button>
         </div>
     </div>
 
@@ -685,18 +685,14 @@
                 <b id="whoName">Convertidor y Visor Markdown</b>
                 <small id="whoMeta"></small>
             </div>
-            <button class="btn open" id="openBtn" type="button" aria-label="Abrir otro archivo">
+            <button class="btn open" id="openBtn" type="button" aria-label="Agregar archivos">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>
-                <span class="label">Abrir</span>
+                <span class="label">Agregar</span>
             </button>
             <div class="actions">
                 <button class="btn tint" id="copyBtn" type="button" disabled aria-label="Copiar" onclick="copyToClipboard()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15"/></svg>
                     <span class="label">Copiar</span>
-                </button>
-                <button class="btn" id="downloadBtn" type="button" disabled aria-label="Descargar .md" onclick="downloadMd()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/></svg>
-                    <span class="label">Descargar</span>
                 </button>
                 <button class="btn" id="shareBtn" type="button" hidden disabled aria-label="Compartir o guardar en Archivos" onclick="shareMd()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M6.5 11H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2h-.5"/></svg>
@@ -718,9 +714,61 @@
     </header>
 </div>
 
+<!-- Barra lateral: cola de archivos (ver, descargar o quitar cada uno) -->
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<aside class="side" id="side" aria-label="Cola de archivos">
+    <div class="side-head">
+        <div class="side-title"><b>Archivos</b><small id="sideCount"></small></div>
+        <div class="side-ver" id="sideTop"></div>
+        <button class="btn" id="sideClose" type="button" aria-label="Cerrar la lista" title="Cerrar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+    <ul class="queue" id="queue"></ul>
+    <div class="side-foot">
+        <button class="btn tint" id="zipBtn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/></svg>
+            <span>Descargar todo</span>
+        </button>
+        <button class="btn" id="clearBtn" type="button" disabled>
+            <span>Vaciar</span>
+        </button>
+    </div>
+</aside>
+
+<!-- Teléfono: mini barra inferior con una insignia por archivo; el botón abre la hoja con la lista completa -->
+<nav class="dock" id="dock" aria-label="Archivos">
+    <button class="btn dock-more" id="dockMore" type="button" aria-label="Ver todos los archivos" aria-controls="side" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        <span class="badge" id="sideBadge"></span>
+    </button>
+    <div class="chips" id="chips"></div>
+</nav>
+
+<template id="rowTpl">
+    <li class="q-item">
+        <button type="button" class="q-main">
+            <span class="q-ico" aria-hidden="true">
+                <svg class="i-queued" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+                <svg class="i-converting" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/></svg>
+                <svg class="i-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-5"/></svg>
+                <svg class="i-error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v5M12 16v.2"/></svg>
+            </span>
+            <span class="q-txt"><span class="q-name"></span><span class="q-meta"></span></span>
+        </button>
+        <button type="button" class="q-act" data-act="download" title="Descargar .md">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/></svg>
+        </button>
+        <button type="button" class="q-act" data-act="remove" title="Quitar de la cola">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <span class="q-bar" aria-hidden="true"><i></i></span>
+    </li>
+</template>
+
 <footer class="foot">
     <details class="about">
-        <summary><span class="ver">Markdown v<span id="app-version"></span></span><span class="ver-desc">Convierte documentos a Markdown</span></summary>
+        <summary><span class="ver"><span class="ver-name">Markdown </span>v<span id="app-version"></span></span><span class="ver-desc">Convierte documentos a Markdown</span></summary>
         <div class="about-body">
             <div class="update-row" id="update-row" data-state="idle">
                 <span id="update-text" role="status" aria-live="polite">Actualización</span>
@@ -772,16 +820,37 @@
     const progressFill = document.getElementById('progressFill');
     const openBtn = document.getElementById('openBtn');
     const copyBtn = document.getElementById('copyBtn');
-    const downloadBtn = document.getElementById('downloadBtn');
     const shareBtn = document.getElementById('shareBtn');
     const viewToggle = document.getElementById('viewToggle');
     const toastEl = document.getElementById('toast');
 
     let currentFileName = "documento";
     let currentView = 'code';
-    let isBusy = false;
 
-    // Manejo de Drag and Drop: se acepta soltar el archivo en cualquier parte de la
+    // ---- Cola de archivos ----
+    // Cada archivo es { id, file, name, base, ext, status, statusText, progress, markdown, error }.
+    // status: 'queued' | 'converting' | 'done' | 'error'. Se convierten de uno en uno; la barra
+    // lateral los lista y el visor muestra el seleccionado.
+    const items = [];
+    let selectedId = null;
+    let activeItem = null;      // el que se está convirtiendo (lo usa setStatus)
+    let processing = false;
+    let nextId = 1;
+
+    const html = document.documentElement;
+    const wide = window.matchMedia('(min-width: 760px)');
+    const queueEl = document.getElementById('queue');
+    const rowTpl = document.getElementById('rowTpl');
+    const chipsEl = document.getElementById('chips');
+    const dockMore = document.getElementById('dockMore');
+    const sideBadge = document.getElementById('sideBadge');
+    const sideCount = document.getElementById('sideCount');
+    const zipBtn = document.getElementById('zipBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const VIEW_STATE = { queued: 'busy', converting: 'busy', done: 'ready', error: 'error' };
+
+    // Manejo de Drag and Drop: se acepta soltar archivos en cualquier parte de la
     // página (si no, el navegador abriría el archivo y se perdería el trabajo)
     const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
 
@@ -800,16 +869,16 @@
         e.preventDefault();
         dropzone.classList.remove('dragover');
         if (e.dataTransfer.files.length) {
-            handleFile(e.dataTransfer.files[0]);
+            addFiles(e.dataTransfer.files);
         }
     });
 
     fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
+        const files = Array.from(e.target.files);
         // Se vacía para que volver a elegir el mismo archivo dispare 'change' otra vez
         e.target.value = '';
-        if (file) {
-            handleFile(file);
+        if (files.length) {
+            addFiles(files);
         }
     });
 
@@ -823,59 +892,265 @@
     openBtn.addEventListener('click', () => fileInput.click());
     document.getElementById('errorOpen').addEventListener('click', () => fileInput.click());
 
-    async function handleFile(file) {
-        if (isBusy) {
-            showToast("Espera a que termine la conversión actual");
-            return;
-        }
-        isBusy = true;
+    // El texto se puede editar: la cola conserva la versión editada
+    output.addEventListener('input', () => {
+        const item = selectedItem();
+        if (item && item.status === 'done') item.markdown = output.value;
+    });
+
+    function selectedItem() {
+        return items.find((item) => item.id === selectedId) || null;
+    }
+
+    function addFiles(fileList) {
         hideToast();
+        const added = Array.from(fileList).map((file) => {
+            const dot = file.name.lastIndexOf('.');
+            return {
+                id: nextId++,
+                file,
+                name: file.name,
+                base: dot > 0 ? file.name.slice(0, dot) : file.name,
+                ext: file.name.split('.').pop().toLowerCase(),
+                status: 'queued',
+                statusText: 'En cola',
+                progress: undefined,
+                markdown: '',
+                error: ''
+            };
+        });
+        items.push(...added);
+        renderQueue();
+        if (selectedId === null) showItem(added[0]);
+        runQueue();
+    }
 
-        currentFileName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-        const extension = file.name.split('.').pop().toLowerCase();
-
-        output.value = "";
-        preview.innerHTML = "";
-        whoName.textContent = file.name;
-        busyName.textContent = `Convirtiendo ${file.name}`;
-        app.dataset.state = 'busy';
-        setStatus("Procesando archivo...", null);
-        toggleButtons(false);
+    async function runQueue() {
+        if (processing) return;
+        processing = true;
+        let converted = 0;
+        let failed = 0;
 
         try {
-            let markdown = "";
-            const fileBytes = new Uint8Array(await file.arrayBuffer());
+            let item;
+            while ((item = items.find((i) => i.status === 'queued'))) {
+                activeItem = item;
+                item.status = 'converting';
+                setStatus("Procesando archivo...", null);
+                if (item.id === selectedId) showItem(item);
 
-            if (extension === 'docx') {
-                markdown = await processDocx(fileBytes.buffer);
-            } else if (extension === 'pdf') {
-                markdown = await processPdf(fileBytes);
-            } else if (['png', 'jpg', 'jpeg', 'webp'].includes(extension)) {
-                markdown = await processImage(file);
-            } else if (['html', 'htm'].includes(extension)) {
-                const text = new TextDecoder().decode(fileBytes);
-                markdown = turndownService.turndown(text);
-            } else {
-                markdown = new TextDecoder().decode(fileBytes);
+                try {
+                    item.markdown = (await convertFile(item)).trim();
+                    item.status = 'done';
+                    item.statusText = `${item.ext.toUpperCase()} · convertido a Markdown`;
+                    converted++;
+                } catch (error) {
+                    if (item.removed) continue;
+                    console.error(error);
+                    item.status = 'error';
+                    item.error = error.message;
+                    item.statusText = 'No se pudo convertir';
+                    failed++;
+                }
+
+                if (item.removed) continue;
+                item.progress = undefined;
+                item.file = null;
+                updateRow(item);
+                if (item.id === selectedId) showItem(item);
             }
-
-            output.value = markdown.trim();
-            output.scrollTop = 0;
-            preview.scrollTop = 0;
-            setStatus(`${extension.toUpperCase()} · convertido a Markdown`);
-            app.dataset.state = 'ready';
-            toggleButtons(true);
-            if (currentView === 'preview') renderMarkdown();
-            showToast("¡Conversión completada!");
-        } catch (error) {
-            console.error(error);
-            errorText.textContent = error.message;
-            setStatus("No se pudo convertir");
-            app.dataset.state = 'error';
         } finally {
-            isBusy = false;
+            activeItem = null;
+            processing = false;
         }
+
+        if (failed) showToast(`${converted} convertidos, ${failed} con error`);
+        else if (converted > 1) showToast(`¡${converted} archivos convertidos!`);
+        else if (converted) showToast("¡Conversión completada!");
     }
+
+    async function convertFile(item) {
+        const file = item.file;
+        const extension = item.ext;
+        const fileBytes = new Uint8Array(await file.arrayBuffer());
+
+        if (extension === 'docx') {
+            return processDocx(fileBytes.buffer);
+        } else if (extension === 'pdf') {
+            return processPdf(fileBytes);
+        } else if (['png', 'jpg', 'jpeg', 'webp'].includes(extension)) {
+            return processImage(file);
+        } else if (['html', 'htm'].includes(extension)) {
+            return turndownService.turndown(new TextDecoder().decode(fileBytes));
+        }
+        return new TextDecoder().decode(fileBytes);
+    }
+
+    // Muestra un archivo de la cola en el visor (o el inicio si no queda ninguno)
+    function showItem(item) {
+        selectedId = item ? item.id : null;
+        markCurrent();
+        output.value = item && item.status === 'done' ? item.markdown : '';
+        preview.innerHTML = '';
+        output.scrollTop = 0;
+        preview.scrollTop = 0;
+
+        if (!item) {
+            whoName.textContent = 'Convertidor y Visor Markdown';
+            whoMeta.textContent = '';
+            setProgress(undefined);
+            app.dataset.state = 'empty';
+            toggleButtons(false);
+            return;
+        }
+
+        currentFileName = item.base;
+        whoName.textContent = item.name;
+        errorText.textContent = item.error;
+        paintStatus(item);
+        app.dataset.state = VIEW_STATE[item.status];
+        toggleButtons(item.status === 'done');
+        if (item.status === 'done' && currentView === 'preview') renderMarkdown();
+    }
+
+    function paintStatus(item) {
+        whoMeta.textContent = item.statusText;
+        busyText.textContent = item.statusText;
+        busyName.textContent = (item.status === 'queued' ? 'En cola: ' : 'Convirtiendo ') + item.name;
+        setProgress(item.status === 'converting' ? item.progress : undefined);
+    }
+
+    // ---- Barra lateral ----
+    function renderQueue() {
+        queueEl.replaceChildren(...items.map((item) => {
+            const li = rowTpl.content.firstElementChild.cloneNode(true);
+            fillRow(li, item);
+            return li;
+        }));
+        chipsEl.replaceChildren(...items.map((item) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'chip';
+            chip.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="c-name"></span>';
+            fillChip(chip, item);
+            return chip;
+        }));
+        html.classList.toggle('has-items', items.length > 0);
+        // El pie forma parte de la barra de archivos mientras hay cola; sin cola vuelve a su sitio
+        const foot = document.querySelector('.foot');
+        const home = items.length ? document.getElementById('sideTop') : document.body;
+        if (foot.parentNode !== home) home.append(foot);
+        if (!items.length) setSide(false);
+        markCurrent();
+        updateSummary();
+    }
+
+    function fillRow(li, item) {
+        li.dataset.id = item.id;
+        li.dataset.status = item.status;
+        li.querySelector('.q-name').textContent = item.name;
+        li.querySelector('.q-meta').textContent = item.status === 'error' ? item.error : item.statusText;
+        const download = li.querySelector('[data-act="download"]');
+        download.disabled = item.status !== 'done';
+        download.setAttribute('aria-label', `Descargar ${item.base}.md`);
+        li.querySelector('[data-act="remove"]').setAttribute('aria-label', `Quitar ${item.name} de la cola`);
+        const bar = li.querySelector('.q-bar');
+        bar.classList.toggle('indeterminate', item.progress === null);
+        bar.firstElementChild.style.width = typeof item.progress === 'number' ? Math.round(item.progress * 100) + '%' : '';
+    }
+
+    function fillChip(chip, item) {
+        chip.dataset.id = item.id;
+        chip.dataset.status = item.status;
+        chip.title = `${item.name} · ${item.status === 'error' ? item.error : item.statusText}`;
+        chip.querySelector('.c-name').textContent = item.name;
+    }
+
+    function updateRow(item) {
+        const li = queueEl.querySelector(`[data-id="${item.id}"]`);
+        if (li) fillRow(li, item);
+        const chip = chipsEl.querySelector(`[data-id="${item.id}"]`);
+        if (chip) fillChip(chip, item);
+        updateSummary();
+    }
+
+    function updateSummary() {
+        const done = items.filter((item) => item.status === 'done').length;
+        sideCount.textContent = items.length ? `${done} de ${items.length} listos` : '';
+        sideBadge.textContent = items.length;
+        zipBtn.disabled = !done;
+        clearBtn.disabled = !items.length;
+    }
+
+    function markCurrent() {
+        queueEl.querySelectorAll('.q-item').forEach((li) => {
+            const current = Number(li.dataset.id) === selectedId;
+            li.classList.toggle('current', current);
+            li.querySelector('.q-main').setAttribute('aria-current', current ? 'true' : 'false');
+        });
+        chipsEl.querySelectorAll('.chip').forEach((chip) => {
+            const current = Number(chip.dataset.id) === selectedId;
+            chip.classList.toggle('current', current);
+            chip.setAttribute('aria-current', current ? 'true' : 'false');
+            if (current) chip.scrollIntoView({ inline: 'center', block: 'nearest' });
+        });
+    }
+
+    chipsEl.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        const item = chip && items.find((i) => i.id === Number(chip.dataset.id));
+        if (item) showItem(item);
+    });
+
+    queueEl.addEventListener('click', (e) => {
+        const li = e.target.closest('.q-item');
+        const item = li && items.find((i) => i.id === Number(li.dataset.id));
+        if (!item) return;
+        const action = e.target.closest('[data-act]');
+        if (action && action.dataset.act === 'download') {
+            downloadItem(item);
+        } else if (action && action.dataset.act === 'remove') {
+            removeItem(item);
+        } else {
+            showItem(item);
+            if (!wide.matches) setSide(false);
+        }
+    });
+
+    function removeItem(item) {
+        const index = items.indexOf(item);
+        if (index < 0) return;
+        item.removed = true;        // si se está convirtiendo, la conversión se detiene en cuanto puede
+        item.file = null;
+        items.splice(index, 1);
+        renderQueue();
+        if (item.id === selectedId) showItem(items[index] || items[index - 1] || null);
+        if (!items.length) setSide(false);
+    }
+
+    function clearQueue() {
+        if (!items.length) return;
+        if (items.some((item) => item.status === 'done') && !confirm('¿Vaciar la cola? Se perderán las conversiones que no hayas descargado.')) return;
+        items.forEach((item) => { item.removed = true; item.file = null; });
+        items.length = 0;
+        renderQueue();
+        showItem(null);
+        setSide(false);
+    }
+
+    function setSide(open) {
+        html.classList.toggle('side-open', open);
+        dockMore.setAttribute('aria-expanded', String(open));
+    }
+
+    dockMore.addEventListener('click', () => setSide(true));
+    document.getElementById('sideClose').addEventListener('click', () => setSide(false));
+    document.getElementById('scrim').addEventListener('click', () => setSide(false));
+    zipBtn.addEventListener('click', downloadAll);
+    clearBtn.addEventListener('click', clearQueue);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && html.classList.contains('side-open') && !wide.matches) setSide(false);
+    });
 
     // Procesar Word (.docx)
     async function processDocx(arrayBuffer) {
@@ -895,6 +1170,7 @@
 
         try {
             for (let i = 1; i <= pdf.numPages; i++) {
+                if (activeItem && activeItem.removed) throw new Error('Cancelado');
                 setStatus(`Procesando página ${i} de ${pdf.numPages}...`, (i - 1) / pdf.numPages);
                 const page = await pdf.getPage(i);
                 let lines = await extractTextLines(page);
@@ -1307,9 +1583,15 @@
     // progreso en el borde de la barra.
     // progress: undefined = sin línea, null = indeterminada, número 0–1 = avance.
     function setStatus(text, progress) {
-        whoMeta.textContent = text;
-        busyText.textContent = text;
+        const item = activeItem;
+        if (!item) return;
+        item.statusText = text;
+        item.progress = progress;
+        updateRow(item);
+        if (item.id === selectedId) paintStatus(item);
+    }
 
+    function setProgress(progress) {
         if (progress === undefined) {
             progressBar.hidden = true;
             return;
@@ -1362,7 +1644,6 @@
 
     function toggleButtons(enabled) {
         copyBtn.disabled = !enabled;
-        downloadBtn.disabled = !enabled;
         shareBtn.disabled = !enabled;
         viewToggle.disabled = !enabled;
     }
@@ -1398,17 +1679,110 @@
         return ok;
     }
 
-    function downloadMd() {
-        const blob = new Blob([output.value], { type: 'text/markdown;charset=utf-8;' });
+    function saveBlob(blob, fileName) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${currentFileName}.md`;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         a.remove();
         // Revocar al instante cancela la descarga en algunas versiones de Safari
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadItem(item) {
+        saveBlob(new Blob([item.markdown], { type: 'text/markdown;charset=utf-8;' }), `${item.base}.md`);
+    }
+
+    // Todos los convertidos en un solo .zip (si hay uno solo, se baja el .md directamente)
+    function downloadAll() {
+        const done = items.filter((item) => item.status === 'done');
+        if (!done.length) return;
+        if (done.length === 1) {
+            downloadItem(done[0]);
+            return;
+        }
+        const encoder = new TextEncoder();
+        const used = new Set();
+        const entries = done.map((item) => {
+            let name = `${item.base}.md`;
+            for (let n = 2; used.has(name.toLowerCase()); n++) name = `${item.base} (${n}).md`;
+            used.add(name.toLowerCase());
+            return { name, data: encoder.encode(item.markdown) };
+        });
+        saveBlob(makeZip(entries), 'markdown.zip');
+    }
+
+    // ZIP sin compresión (método "store"), suficiente para texto suelto y sin librerías
+    const CRC_TABLE = (() => {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+            let c = n;
+            for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+            table[n] = c >>> 0;
+        }
+        return table;
+    })();
+
+    function crc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function makeZip(entries) {
+        const encoder = new TextEncoder();
+        const now = new Date();
+        const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+        const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+        const parts = [];
+        const central = [];
+        let offset = 0;
+        let centralSize = 0;
+
+        for (const entry of entries) {
+            const name = encoder.encode(entry.name);
+            const crc = crc32(entry.data);
+            const size = entry.data.length;
+
+            const local = new DataView(new ArrayBuffer(30));
+            local.setUint32(0, 0x04034b50, true);
+            local.setUint16(4, 20, true);
+            local.setUint16(6, 0x0800, true);      // nombre en UTF-8
+            local.setUint16(10, time, true);
+            local.setUint16(12, date, true);
+            local.setUint32(14, crc, true);
+            local.setUint32(18, size, true);
+            local.setUint32(22, size, true);
+            local.setUint16(26, name.length, true);
+            parts.push(new Uint8Array(local.buffer), name, entry.data);
+
+            const head = new DataView(new ArrayBuffer(46));
+            head.setUint32(0, 0x02014b50, true);
+            head.setUint16(4, 20, true);
+            head.setUint16(6, 20, true);
+            head.setUint16(8, 0x0800, true);
+            head.setUint16(12, time, true);
+            head.setUint16(14, date, true);
+            head.setUint32(16, crc, true);
+            head.setUint32(20, size, true);
+            head.setUint32(24, size, true);
+            head.setUint16(28, name.length, true);
+            head.setUint32(42, offset, true);
+            central.push(new Uint8Array(head.buffer), name);
+
+            offset += 30 + name.length + size;
+            centralSize += 46 + name.length;
+        }
+
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, 0x06054b50, true);
+        end.setUint16(8, entries.length, true);
+        end.setUint16(10, entries.length, true);
+        end.setUint32(12, centralSize, true);
+        end.setUint32(16, offset, true);
+        return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
     }
 
     // Compartir / Guardar en Archivos: abre la hoja de compartir del sistema con el .md.
@@ -1426,7 +1800,8 @@
     async function shareMd() {
         const file = findShareableFile();
         if (!file) {
-            downloadMd();
+            const item = selectedItem();
+            if (item) downloadItem(item);
             return;
         }
         try {

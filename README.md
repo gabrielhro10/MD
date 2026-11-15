@@ -2,6 +2,8 @@
 
 Convierte PDF (con texto o escaneados, con OCR en español), Word, HTML, texto e imágenes a Markdown, y lo muestra en una vista previa. Se procesa en el dispositivo; no se sube nada a ningún servidor.
 
+Puedes elegir o soltar varios archivos a la vez: se convierten uno tras otro y la barra lateral muestra la cola, donde puedes ver cada resultado, descargarlo (o todos en un .zip) o quitarlo.
+
 ## Instalar como app (PWA)
 
 | Dispositivo | Cómo |
