@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Convertidor y Visor Markdown",
   "short_name": "Markdown",
-  "description": "Convierte PDF, Word, HTML, texto e imágenes (con OCR en español) a Markdown, directamente en el navegador.",
+  "description": "Convierte PDF, Word, EPUB, HTML, texto e imágenes (con OCR en español) a Markdown, directamente en el navegador.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

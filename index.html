@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Convertidor y Visor Markdown (.md)</title>
-    <meta name="description" content="Convierte PDF, Word, HTML, texto e imágenes (con OCR en español) a Markdown, directamente en el navegador.">
+    <meta name="description" content="Convierte PDF, Word, EPUB, HTML, texto e imágenes (con OCR en español) a Markdown, directamente en el navegador.">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -24,10 +24,14 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <!-- PDF.js para archivos PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- JSZip para abrir libros EPUB (son un .zip con páginas XHTML) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <!-- Turndown para convertir HTML/Texto a Markdown -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/turndown/7.1.2/turndown.min.js"></script>
     <!-- Marked.js para renderizar la vista previa (Visor MD) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <!-- DOMPurify: limpia el HTML de la vista previa (un documento ajeno podría traer código) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js"></script>
     <!-- Tesseract.js para OCR en español (versión fija: su worker y su núcleo se piden a la misma versión) -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 
@@ -250,6 +254,17 @@
         @media (min-width: 1000px) {
             .open { padding: 0 14px; }
             .open .label { display: inline; }
+        }
+
+        /* Deshacer y Guardar (solo tras editar): sin texto hasta que sobra sitio; en
+           teléfono el logo les cede el hueco */
+        @media (max-width: 999px) {
+            .actions .edit-act { padding: 0; }
+            .edit-act .label { display: none; }
+        }
+
+        @media (max-width: 479px) {
+            .app.has-edits .logo { display: none; }
         }
 
         /* Interruptor Código / Vista previa: un solo botón que muestra a qué cambia */
@@ -653,10 +668,10 @@
                 <span class="only-mouse">o haz clic para seleccionarlos (puedes elegir varios)</span>
                 <span class="only-touch">o elígelos desde tus archivos (puedes elegir varios)</span>
             </div>
-            <div class="dz-sub">PDF, Word (.docx), HTML, TXT / MD e imágenes PNG, JPG o WEBP (con OCR)</div>
+            <div class="dz-sub">PDF, Word (.docx), EPUB, HTML, TXT / MD e imágenes PNG, JPG o WEBP (con OCR)</div>
         </div>
     </label>
-    <input type="file" id="fileInput" hidden multiple accept=".pdf,.docx,.txt,.html,.htm,.rtf,.md,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+    <input type="file" id="fileInput" hidden multiple accept=".pdf,.docx,.epub,application/epub+zip,.txt,.html,.htm,.rtf,.md,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
 
     <!-- Conversión en curso -->
     <div class="center busy" role="status" aria-live="polite">
@@ -690,6 +705,14 @@
                 <span class="label">Agregar</span>
             </button>
             <div class="actions">
+                <button class="btn edit-act" id="undoBtn" type="button" hidden aria-label="Deshacer" title="Deshacer el último cambio">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                    <span class="label">Deshacer</span>
+                </button>
+                <button class="btn tint edit-act" id="saveBtn" type="button" hidden aria-label="Guardar el archivo .md" title="Guardar (Ctrl+S)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
+                    <span class="label">Guardar</span>
+                </button>
                 <button class="btn tint" id="copyBtn" type="button" disabled aria-label="Copiar" onclick="copyToClipboard()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15"/></svg>
                     <span class="label">Copiar</span>
@@ -781,7 +804,9 @@
                 <li><span><a href="https://github.com/naptha/tesseract.js" target="_blank" rel="noopener">Tesseract.js</a> 5.1.1</span><span>Apache 2.0</span></li>
                 <li><span><a href="https://github.com/tesseract-ocr/tessdata" target="_blank" rel="noopener">tessdata (español)</a> 4.0.0</span><span>Apache 2.0</span></li>
                 <li><span><a href="https://github.com/mwilliamson/mammoth.js" target="_blank" rel="noopener">Mammoth.js</a> 1.6.0</span><span>BSD-2-Clause</span></li>
+                <li><span><a href="https://github.com/Stuk/jszip" target="_blank" rel="noopener">JSZip</a> 3.10.1</span><span>MIT</span></li>
                 <li><span><a href="https://github.com/mixmark-io/turndown" target="_blank" rel="noopener">Turndown</a> 7.1.2</span><span>MIT</span></li>
+                <li><span><a href="https://github.com/cure53/DOMPurify" target="_blank" rel="noopener">DOMPurify</a> 3.5.1</span><span>Apache 2.0 / MPL 2.0</span></li>
                 <li><span><a href="https://github.com/markedjs/marked" target="_blank" rel="noopener">Marked</a> 9.1.6</span><span>MIT</span></li>
                 <li><span><a href="https://github.com/gabrielhro10/MD" target="_blank" rel="noopener">Código de la app</a></span><span>MPL-2.0</span></li>
             </ul>
@@ -823,12 +848,15 @@
     const shareBtn = document.getElementById('shareBtn');
     const viewToggle = document.getElementById('viewToggle');
     const toastEl = document.getElementById('toast');
+    const undoBtn = document.getElementById('undoBtn');
+    const saveBtn = document.getElementById('saveBtn');
 
     let currentFileName = "documento";
     let currentView = 'code';
 
     // ---- Cola de archivos ----
-    // Cada archivo es { id, file, name, base, ext, status, statusText, progress, markdown, error }.
+    // Cada archivo es { id, file, name, base, ext, status, statusText, progress, markdown, error,
+    //                   original, saved, history, handle }.
     // status: 'queued' | 'converting' | 'done' | 'error'. Se convierten de uno en uno; la barra
     // lateral los lista y el visor muestra el seleccionado.
     const items = [];
@@ -892,10 +920,138 @@
     openBtn.addEventListener('click', () => fileInput.click());
     document.getElementById('errorOpen').addEventListener('click', () => fileInput.click());
 
-    // El texto se puede editar: la cola conserva la versión editada
+    // ---- Edición: deshacer y guardar ----
+    // El texto se puede editar y la cola conserva la versión editada. history guarda copias
+    // anteriores para "Deshacer": una por ráfaga de escritura, y aparte cada pegado o corte.
+    const UNDO_PAUSE_MS = 1000;
+    const UNDO_MAX_CHARS = 20e6;
+    let lastEdit = { id: null, type: '', time: 0 };
+
+    output.addEventListener('beforeinput', (e) => {
+        const item = selectedItem();
+        // Ctrl+Z / Ctrl+Y del propio campo no crean copias nuevas
+        if (!item || item.status !== 'done' || e.inputType.startsWith('history')) return;
+        const now = Date.now();
+        const typing = /^(insertText|insertCompositionText|deleteContent)/.test(e.inputType);
+        const sameBurst = typing && lastEdit.id === item.id && lastEdit.type === e.inputType
+            && now - lastEdit.time < UNDO_PAUSE_MS;
+        lastEdit = { id: item.id, type: e.inputType, time: now };
+        if (!sameBurst) remember(item, output.value);
+    });
+
     output.addEventListener('input', () => {
         const item = selectedItem();
-        if (item && item.status === 'done') item.markdown = output.value;
+        if (!item || item.status !== 'done') return;
+        item.markdown = output.value;
+        paintEdit(item);
+    });
+
+    function remember(item, text) {
+        const history = item.history;
+        if (history[history.length - 1] === text) return;
+        history.push(text);
+        // Con textos muy grandes se descartan copias antiguas, nunca la original (la primera)
+        let total = history.reduce((sum, copy) => sum + copy.length, 0);
+        while (history.length > 2 && total > UNDO_MAX_CHARS) total -= history.splice(1, 1)[0].length;
+    }
+
+    function isUnsaved(item) {
+        return item.status === 'done' && item.markdown !== (item.saved ?? item.original);
+    }
+
+    // Botones Deshacer / Guardar y estado "sin guardar" del archivo que se ve
+    function paintEdit(item) {
+        const done = !!item && item.status === 'done';
+        const touched = done && (item.history.length > 0 || item.saved !== null || item.markdown !== item.original);
+        app.classList.toggle('has-edits', touched);
+        undoBtn.hidden = saveBtn.hidden = !touched;
+        if (!touched) {
+            if (done) whoMeta.textContent = item.statusText;
+            return;
+        }
+        undoBtn.disabled = !item.history.some((copy) => copy !== item.markdown);
+        whoMeta.textContent = isUnsaved(item) ? 'Cambios sin guardar'
+            : item.saved !== null ? 'Guardado' : item.statusText;
+    }
+
+    function undo() {
+        const item = selectedItem();
+        if (!item || item.status !== 'done') return;
+        const current = item.markdown;
+        let previous;
+        do { previous = item.history.pop(); } while (previous === current);
+        if (previous === undefined) return;
+
+        // Se deja el cursor y la lectura donde estaba el cambio que se revierte
+        let at = 0;
+        while (at < previous.length && previous[at] === current[at]) at++;
+        const top = output.scrollTop;
+        const previewTop = preview.scrollTop;
+        item.markdown = output.value = previous;
+        output.setSelectionRange(at, at);
+        output.scrollTop = top;
+        if (currentView === 'preview') {
+            renderMarkdown();
+            preview.scrollTop = previewTop;
+        }
+        lastEdit.id = null;
+        paintEdit(item);
+        showToast(item.saved !== null && isUnsaved(item)
+            ? 'Cambio deshecho. Pulsa Guardar para actualizar el archivo'
+            : 'Cambio deshecho');
+    }
+
+    // Guardar: donde el navegador lo permite (Chrome, Edge) se elige el archivo la primera
+    // vez y después se sobrescribe ese mismo; en el resto se descarga el .md
+    let saving = false;
+    async function save() {
+        const item = selectedItem();
+        if (!item || item.status !== 'done' || saving) return;
+        if (!window.showSaveFilePicker) {
+            downloadItem(item);
+            return;
+        }
+        saving = true;
+        try {
+            if (!item.handle) {
+                item.handle = await window.showSaveFilePicker({
+                    suggestedName: `${item.base}.md`,
+                    types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md'] } }]
+                });
+            }
+            const text = item.markdown;
+            const writable = await item.handle.createWritable();
+            await writable.write(text);
+            await writable.close();
+            item.saved = text;
+            showToast(`Guardado en ${item.handle.name}`);
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                console.error(error);
+                item.handle = null;     // la próxima vez se vuelve a elegir el archivo
+                showToast('No se pudo guardar el archivo');
+            }
+        } finally {
+            saving = false;
+            paintEdit(selectedItem());
+        }
+    }
+
+    undoBtn.addEventListener('click', undo);
+    saveBtn.addEventListener('click', save);
+
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+            e.preventDefault();     // si no, el navegador guardaría la página
+            save();
+        }
+    });
+
+    // Aviso al cerrar o recargar con ediciones sin guardar
+    window.addEventListener('beforeunload', (e) => {
+        if (!items.some(isUnsaved)) return;
+        e.preventDefault();
+        e.returnValue = '';
     });
 
     function selectedItem() {
@@ -916,7 +1072,11 @@
                 statusText: 'En cola',
                 progress: undefined,
                 markdown: '',
-                error: ''
+                error: '',
+                original: '',
+                saved: null,
+                history: [],
+                handle: null
             };
         });
         items.push(...added);
@@ -940,7 +1100,9 @@
                 if (item.id === selectedId) showItem(item);
 
                 try {
-                    item.markdown = (await convertFile(item)).trim();
+                    // Los saltos \r\n se unifican igual que lo hace el campo de texto
+                    item.markdown = (await convertFile(item)).replace(/\r\n?/g, '\n').trim();
+                    item.original = item.markdown;
                     item.status = 'done';
                     item.statusText = `${item.ext.toUpperCase()} · convertido a Markdown`;
                     converted++;
@@ -974,7 +1136,9 @@
         const extension = item.ext;
         const fileBytes = new Uint8Array(await file.arrayBuffer());
 
-        if (extension === 'docx') {
+        if (extension === 'epub') {
+            return processEpub(fileBytes);
+        } else if (extension === 'docx') {
             return processDocx(fileBytes.buffer);
         } else if (extension === 'pdf') {
             return processPdf(fileBytes);
@@ -1001,6 +1165,7 @@
             setProgress(undefined);
             app.dataset.state = 'empty';
             toggleButtons(false);
+            paintEdit(null);
             return;
         }
 
@@ -1010,6 +1175,7 @@
         paintStatus(item);
         app.dataset.state = VIEW_STATE[item.status];
         toggleButtons(item.status === 'done');
+        paintEdit(item);
         if (item.status === 'done' && currentView === 'preview') renderMarkdown();
     }
 
@@ -1156,6 +1322,150 @@
     async function processDocx(arrayBuffer) {
         const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
         return turndownService.turndown(result.value);
+    }
+
+    // Procesar EPUB: container.xml señala el archivo OPF, que lista las páginas (manifest)
+    // y su orden de lectura (spine). Cada página XHTML pasa por Turndown.
+    async function processEpub(fileBytes) {
+        const zip = await JSZip.loadAsync(fileBytes).catch(() => {
+            throw new Error('El archivo no es un EPUB válido');
+        });
+        const read = async (path) => {
+            const entry = zip.file(path);
+            return entry ? entry.async('string') : null;
+        };
+        const parseXml = (text) => new DOMParser().parseFromString(text, 'application/xml');
+        const tags = (node, name) => Array.from(node.getElementsByTagNameNS('*', name));
+        // Las rutas del EPUB son URL relativas al archivo que las menciona
+        const resolve = (href, from) => decodeURIComponent(new URL(href, new URL(encodeURI(from), 'http://epub/')).pathname.slice(1));
+
+        const container = await read('META-INF/container.xml');
+        const rootfile = container && tags(parseXml(container), 'rootfile')[0];
+        const opfPath = rootfile && rootfile.getAttribute('full-path');
+        const opfText = opfPath && await read(opfPath);
+        if (!opfText) throw new Error('El archivo no es un EPUB válido');
+        const opf = parseXml(opfText);
+
+        // Con DRM las páginas vienen cifradas (las fuentes ofuscadas no importan)
+        const encryption = await read('META-INF/encryption.xml');
+        const encrypted = new Set(encryption
+            ? tags(parseXml(encryption), 'CipherReference').map((ref) => resolve(ref.getAttribute('URI'), ''))
+            : []);
+
+        const manifest = new Map(tags(opf, 'item').map((el) => [el.getAttribute('id'), el]));
+        const chapters = tags(opf, 'itemref')
+            .map((ref) => manifest.get(ref.getAttribute('idref')))
+            .filter(Boolean)
+            .map((el) => resolve(el.getAttribute('href'), opfPath));
+
+        const parts = [];
+        const meta = (name) => tags(opf, name).map((el) => el.textContent.trim()).filter(Boolean);
+        const title = meta('title')[0];
+        const authors = meta('creator').join(', ');
+        if (title) parts.push('# ' + title);
+        if (authors) parts.push('*' + authors + '*');
+
+        // Primero se leen todas las páginas: un enlace puede apuntar a una posterior
+        const bodies = new Map();
+        for (let i = 0; i < chapters.length; i++) {
+            if (activeItem && activeItem.removed) throw new Error('Cancelado');
+            setStatus(`Procesando sección ${i + 1} de ${chapters.length}...`, i / chapters.length);
+            if (encrypted.has(chapters[i])) throw new Error('El EPUB está protegido con DRM');
+            const source = await read(chapters[i]);
+            if (source !== null) bodies.set(chapters[i], chapterBody(source));
+        }
+        if (!Array.from(bodies.values()).some((body) => body.textContent.trim())) {
+            throw new Error('El EPUB no contiene texto');
+        }
+
+        linkChapters(bodies, resolve);
+        for (const body of bodies.values()) {
+            // Las marcas de destino pasan por Turndown como texto y aquí se vuelven anclas
+            const markdown = turndownService.turndown(body).trim()
+                .replace(/\uE000(ref-\d+)\uE001/g, '<a id="$1"></a>');
+            if (markdown) parts.push(markdown);
+        }
+
+        return parts.join('\n\n');
+    }
+
+    function chapterBody(source) {
+        // Se lee como XML (en HTML un <a id="x"/> se "tragaría" el resto); si está mal
+        // formado, se lee como HTML
+        let doc = new DOMParser().parseFromString(source, 'application/xhtml+xml');
+        if (doc.getElementsByTagName('parsererror').length || !doc.getElementsByTagName('body').length) {
+            doc = new DOMParser().parseFromString(source, 'text/html');
+        }
+        // importNode a un documento HTML: Turndown espera nombres de etiqueta HTML
+        const body = document.implementation.createHTMLDocument('')
+            .importNode(doc.getElementsByTagName('body')[0], true);
+        // En el índice, las listas ocultas (puntos de referencia, números de página) sobran
+        body.querySelectorAll('script, style, svg, nav[hidden]').forEach((el) => el.remove());
+        body.querySelectorAll('nav').forEach((nav) => {
+            if (/\b(landmarks|page-list)\b/.test(nav.getAttribute('epub:type') || '')) nav.remove();
+        });
+        // Turndown solo trata como código un <pre> con <code> dentro
+        body.querySelectorAll('pre').forEach((pre) => {
+            if (pre.querySelector('code')) return;
+            const code = body.ownerDocument.createElement('code');
+            code.append(...pre.childNodes);
+            pre.append(code);
+        });
+        return body;
+    }
+
+    // En el .md todas las páginas quedan en un solo archivo: cada enlace interno pasa a
+    // apuntar a un ancla (#ref-N) que se inserta en su destino
+    function linkChapters(bodies, resolve) {
+        const anchors = new Map();      // elemento de destino -> nombre del ancla
+        for (const [path, body] of bodies) {
+            body.querySelectorAll('a[href]').forEach((link) => {
+                const href = link.getAttribute('href');
+                if (/^(https?|mailto):/i.test(href)) return;
+                let file, fragment;
+                try {
+                    const hash = href.indexOf('#');
+                    fragment = hash < 0 ? '' : decodeURIComponent(href.slice(hash + 1));
+                    file = hash === 0 ? path : resolve(hash < 0 ? href : href.slice(0, hash), path);
+                } catch (error) {
+                    file = null;        // dirección mal escrita
+                }
+                const page = bodies.get(file);
+                if (!page) {            // apunta fuera del texto del libro: queda solo el texto
+                    link.replaceWith(...link.childNodes);
+                    return;
+                }
+                const target = (fragment && Array.from(page.querySelectorAll('[id], a[name]'))
+                    .find((el) => el.id === fragment || el.getAttribute('name') === fragment)) || page;
+                if (!anchors.has(target)) anchors.set(target, `ref-${anchors.size + 1}`);
+                link.setAttribute('href', '#' + anchors.get(target));
+            });
+        }
+        for (const [target, name] of anchors) insertAnchor(target, `\uE000${name}\uE001`);
+    }
+
+    // La marca va justo antes del primer texto del destino (que puede estar vacío, como
+    // <a id="x"/>). Turndown descarta elementos vacíos, por eso es texto y no una etiqueta.
+    function insertAnchor(target, mark) {
+        const doc = target.ownerDocument;
+        const body = target.closest('body');
+        const walker = doc.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        walker.currentNode = target;
+        let text;
+        while ((text = walker.nextNode()) && !text.data.replace(/[\s\uE000\uE001]|ref-\d+/g, ''));
+        const paragraph = () => {
+            const p = doc.createElement('p');
+            p.textContent = mark;
+            return p;
+        };
+        if (!text) {
+            body.append(paragraph());
+            return;
+        }
+        // Dentro de un bloque de código la marca se vería como texto: va antes
+        const pre = text.parentElement.closest('pre');
+        if (pre) pre.before(paragraph());
+        else (text.parentElement.closest('code') || text).before(mark);
     }
 
     // Escala de render para el OCR: en las pruebas, 3 (~216 ppp) reconoce mejor
@@ -1639,8 +1949,23 @@
     viewToggle.addEventListener('click', () => setView(currentView === 'code' ? 'preview' : 'code'));
 
     function renderMarkdown() {
-        preview.innerHTML = marked.parse(output.value || '*No hay contenido disponible*');
+        const dirty = marked.parse(output.value || '*No hay contenido disponible*');
+        // Sin scripts ni manejadores de eventos; tampoco estilos o formularios, que
+        // podrían alterar o suplantar la propia app
+        preview.innerHTML = DOMPurify.sanitize(dirty, { FORBID_TAGS: ['style', 'form'] });
     }
+
+    // Enlaces internos (#ancla): se desplaza solo la vista previa
+    preview.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href^="#"]');
+        if (!link) return;
+        e.preventDefault();
+        const name = link.getAttribute('href').slice(1);
+        const target = Array.from(preview.querySelectorAll('[id]')).find((el) => el.id === name);
+        if (!target) return;
+        preview.scrollTop += target.getBoundingClientRect().top - preview.getBoundingClientRect().top
+            - parseFloat(getComputedStyle(preview).paddingTop);
+    });
 
     function toggleButtons(enabled) {
         copyBtn.disabled = !enabled;
@@ -1693,6 +2018,15 @@
 
     function downloadItem(item) {
         saveBlob(new Blob([item.markdown], { type: 'text/markdown;charset=utf-8;' }), `${item.base}.md`);
+        markDownloaded(item);
+    }
+
+    // Una descarga cuenta como guardado, salvo que haya un archivo elegido con "Guardar":
+    // ese sigue pendiente de actualizar
+    function markDownloaded(item) {
+        if (item.handle) return;
+        if (item.markdown !== item.original || item.saved !== null) item.saved = item.markdown;
+        if (item.id === selectedId) paintEdit(item);
     }
 
     // Todos los convertidos en un solo .zip (si hay uno solo, se baja el .md directamente)
@@ -1712,6 +2046,7 @@
             return { name, data: encoder.encode(item.markdown) };
         });
         saveBlob(makeZip(entries), 'markdown.zip');
+        done.forEach(markDownloaded);
     }
 
     // ZIP sin compresión (método "store"), suficiente para texto suelto y sin librerías
