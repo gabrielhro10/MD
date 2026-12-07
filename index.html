@@ -831,6 +831,12 @@
     // Ignorar e ignorar todas las imágenes
     turndownService.remove('img');
 
+    // Markdown no tiene superíndice propio: se conserva con la etiqueta HTML
+    turndownService.addRule('superscript', {
+        filter: 'sup',
+        replacement: (content) => '<sup>' + content + '</sup>'
+    });
+
     const app = document.getElementById('app');
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
@@ -1386,7 +1392,21 @@
             if (markdown) parts.push(markdown);
         }
 
-        return parts.join('\n\n');
+        return joinChapterNumbers(parts.join('\n\n'));
+    }
+
+    // Muchos libros ponen el número del capítulo y su título en encabezados separados
+    // ("6" y "LO LLENO Y LO VACÍO"): se juntan en una línea, con el nivel más alto de los dos
+    function joinChapterNumbers(markdown) {
+        const anchors = '(?:<a id="ref-\\d+"></a>)*';
+        const roman = '(?=[IVXL])(?:XL|X{0,3})(?:IX|IV|V?I{0,3})';
+        const word = '(?:(?:CAP[ÍI]TULO|Cap[íi]tulo|PARTE|Parte) )?';
+        // Admite anclas delante y que el número sea un enlace de vuelta al índice
+        const number = anchors + '\\[?' + anchors + word + '(?:\\d{1,3}|' + roman + ')'
+            + '\\\\?\\.?(?:\\]\\(#ref-\\d+\\))?';
+        const pattern = new RegExp('^(#{1,6}) (' + number + ')\\n+(#{1,6}) (?!' + number + '$)', 'gm');
+        return markdown.replace(pattern, (match, first, label, second) =>
+            (first.length < second.length ? first : second) + ' ' + label + ' ');
     }
 
     function chapterBody(source) {
@@ -1403,6 +1423,19 @@
         body.querySelectorAll('script, style, svg, nav[hidden]').forEach((el) => el.remove());
         body.querySelectorAll('nav').forEach((nav) => {
             if (/\b(landmarks|page-list)\b/.test(nav.getAttribute('epub:type') || '')) nav.remove();
+        });
+        // Muchos libros suben las llamadas de nota solo con CSS: un enlace interno que es un
+        // número (o asterisco) pegado a la palabra anterior también va en superíndice
+        body.querySelectorAll('a[href]').forEach((link) => {
+            if (link.closest('sup') || /^(https?|mailto):/i.test(link.getAttribute('href'))
+                || !/^\s*(\[?\d{1,3}\]?|\*{1,3})\s*$/.test(link.textContent)) return;
+            const before = body.ownerDocument.createRange();
+            before.setStart(link.closest('p, h1, h2, h3, h4, h5, h6, li, td, div, body'), 0);
+            before.setEndBefore(link);
+            if (!/\S$/.test(before.toString())) return;
+            const sup = body.ownerDocument.createElement('sup');
+            link.replaceWith(sup);
+            sup.append(link);
         });
         // Turndown solo trata como código un <pre> con <code> dentro
         body.querySelectorAll('pre').forEach((pre) => {
